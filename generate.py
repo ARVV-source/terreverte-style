@@ -3,17 +3,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Draws the style backgrounds. Change the numbers below and run ./install.sh"""
 import json
+import math
 from pathlib import Path
 
 #                              radius  opacity  margin  shadow
 BACKGROUNDS = {
-    "widgets/panel-background": (14,    0.70,     4,      12),  # bar and dock
-    "dialogs/background":       (14,    0.80,     6,      14),  # menus and popups
-    "widgets/tooltip":          (9,     0.85,     5,       8),  # tooltips
-    "widgets/background":       (14,    0.78,    12,       0),  # desktop widgets
+    "widgets/panel-background": (14,    0.52,     4,      12),  # bar and dock
+    "dialogs/background":       (16,    0.66,     6,      16),  # menus and popups
+    "widgets/tooltip":          (9,     0.78,     5,       8),  # tooltips
+    "widgets/background":       (16,    0.66,    12,       0),  # desktop widgets: no blur behind them
 }
 PANEL_SIDES = 6      # extra left and right margin in bar and dock, for the curve
-OUTLINE = 0.10       # opacity of the light outline
+# The edge of the glass: the light comes from the top left, and a little leaves through the bottom right
+EDGE = {"top": 0.34, "left": 0.20, "bottom": 0.13, "right": 0.10}
+SHEEN = 0.055        # light that the top edge spills inside
 SHADOW_STRENGTH = 0.35
 
 OUTPUT = Path(__file__).parent / "style"
@@ -35,30 +38,54 @@ def fill(d, op):
     return f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{op}" d="{d}"/>'
 
 
-def line(d):
-    return f'<path class="ColorScheme-Text" fill="currentColor" fill-opacity="{OUTLINE}" d="{d}"/>'
+def light(d, op):
+    return f'<path class="ColorScheme-Text" fill="currentColor" fill-opacity="{op}" d="{d}"/>'
+
+
+def arc(r, start, end, steps=8):
+    """The edge of a corner: from the left side to the top, changing from one light to the other."""
+    out = []
+    for k in range(steps):
+        a, b = (math.pi / 2 * (k + i) / steps for i in (0, 1))
+        p = [(r - n * math.cos(t), r - n * math.sin(t)) for n, t in ((r, a), (r, b), (r - 1, b), (r - 1, a))]
+        d = "M{:.3f} {:.3f}L{:.3f} {:.3f}L{:.3f} {:.3f}L{:.3f} {:.3f}Z".format(*(c for q in p for c in q))
+        out.append(light(d, round(start + (end - start) * (k + .5) / steps, 3)))
+    return "".join(out)
+
+
+def sheen(d, id_, r):
+    stops = "".join(f'<stop offset="{o}" stop-color="#fff" stop-opacity="{SHEEN * (1 - o) ** 2:.4f}"/>' for o in (0, .25, .5, .75, 1))
+    return (f'<linearGradient id="{id_}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{r}">{stops}</linearGradient>'
+            f'<path fill="url(#{id_})" d="{d}"/>')
 
 
 def frame(r, op, x0, y0, prefix="", outline=True):
     """The 9 pieces of a rounded rectangle."""
     c = 10  # size of the stretched part
-    corner = fill(f"M0 {r}A{r} {r} 0 0 1 {r} 0V{r}Z", op)
-    side = fill(f"M0 0H{c}V{r}H0Z", op)
-    if outline:
-        corner += line(f"M0 {r}A{r} {r} 0 0 1 {r} 0V1A{r-1} {r-1} 0 0 0 1 {r}Z")
-        side += line(f"M0 0H{c}V1H0Z")
-    left = side.replace(f"M0 0H{c}V{r}H0Z", f"M0 0H{r}V{c}H0Z").replace(f"M0 0H{c}V1H0Z", f"M0 0H1V{c}H0Z")
+    curve, long = f"M0 {r}A{r} {r} 0 0 1 {r} 0V{r}Z", f"M0 0H{c}V{r}H0Z"
+    base, side = fill(curve, op), fill(long, op)
+    upright = fill(f"M0 0H{r}V{c}H0Z", op)
+    # Each corner is drawn as the top left one and then turned, so its two ends change place
+    corners = {n: base + (arc(r, EDGE[i], EDGE[j]) if outline else "") for n, i, j in (
+        ("topleft", "left", "top"), ("topright", "top", "right"), ("bottomright", "right", "bottom"), ("bottomleft", "bottom", "left"))}
+    sides = {n: (upright if n in ("left", "right") else side) + (light(f"M0 0H1V{c}H0Z" if n in ("left", "right") else f"M0 0H{c}V1H0Z", EDGE[n]) if outline else "")
+             for n in EDGE}
+    if outline and SHEEN:
+        # In the top right corner the drawing is turned, so the light has to go along the other axis
+        corners["topleft"] += sheen(curve, prefix + "sheen-corner", r)
+        corners["topright"] += sheen(curve, prefix + "sheen-turned", r).replace(f'x2="0" y2="{r}"', f'x2="{r}" y2="0"')
+        sides["top"] += sheen(long, prefix + "sheen-side", r)
     g = 2  # gap between pieces of the drawing
     xs, ys = (x0, x0 + r + g, x0 + r + c + 2 * g), (y0, y0 + r + g, y0 + r + c + 2 * g)
     return "\n".join([
-        piece(prefix + "topleft", xs[0], ys[0], r, r, corner),
-        piece(prefix + "topright", xs[2], ys[0], r, r, corner, 90),
-        piece(prefix + "bottomright", xs[2], ys[2], r, r, corner, 180),
-        piece(prefix + "bottomleft", xs[0], ys[2], r, r, corner, 270),
-        piece(prefix + "top", xs[1], ys[0], c, r, side),
-        piece(prefix + "bottom", xs[1], ys[2], c, r, side, 180),
-        piece(prefix + "left", xs[0], ys[1], r, c, left),
-        piece(prefix + "right", xs[2], ys[1], r, c, left, 180),
+        piece(prefix + "topleft", xs[0], ys[0], r, r, corners["topleft"]),
+        piece(prefix + "topright", xs[2], ys[0], r, r, corners["topright"], 90),
+        piece(prefix + "bottomright", xs[2], ys[2], r, r, corners["bottomright"], 180),
+        piece(prefix + "bottomleft", xs[0], ys[2], r, r, corners["bottomleft"], 270),
+        piece(prefix + "top", xs[1], ys[0], c, r, sides["top"]),
+        piece(prefix + "bottom", xs[1], ys[2], c, r, sides["bottom"], 180),
+        piece(prefix + "left", xs[0], ys[1], r, c, sides["left"]),
+        piece(prefix + "right", xs[2], ys[1], r, c, sides["right"], 180),
         piece(prefix + "center", xs[1], ys[1], c, c, fill(f"M0 0H{c}V{c}H0Z", op)),
     ])
 
