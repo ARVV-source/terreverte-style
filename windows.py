@@ -11,10 +11,11 @@ import sys
 from pathlib import Path
 
 SEE_THROUGH = 22  # percent: 0 is solid
-MENU_SEE_THROUGH = 14
+MENU_SEE_THROUGH = 4
 ACCENT, INK, TEXT, QUIET = "#8f9f5c", "#12140d", "#f1efe2", "#bec4b0"
 CHOSEN = "#66733f"  # selected rows: darker than the accent, so the light text reads well on it
 BACK, PANEL, OLIVE_TEXT = "#1c1d1a", "#242521", "#b4c47f"
+MENU = "#161714"  # menus and tooltips: nearly black, like the popups of Plasma
 
 # name: (radius, {state: (fill, opacity, outline, outline opacity)})
 LIGHT = TEXT
@@ -29,9 +30,9 @@ FRAMES = {
     "lineedit": (6, {"normal": ("#000000", .24, LIGHT, .10), "focused": ("#000000", .30, ACCENT, 1)}),
     "tlineedit": (6, {"normal": ("#000000", .24, LIGHT, .10), "focused": ("#000000", .30, ACCENT, 1)}),
     "itemview": (5, {"focused": (LIGHT, .08, LIGHT, 0), "pressed": (CHOSEN, 1, CHOSEN, 0), "toggled": (CHOSEN, 1, CHOSEN, 0)}),
-    "menuitem": (5, {"normal": (CHOSEN, 1, CHOSEN, 0)}),
-    "menu": (10, {"normal": (PANEL, 1, LIGHT, .14)}),
-    "tooltip": (8, {"normal": (PANEL, .92, LIGHT, .14)}),
+    "menuitem": (8, {"normal": (ACCENT, 1, ACCENT, 0)}),
+    "menu": (14, {"normal": (MENU, 1, LIGHT, .09)}),
+    "tooltip": (9, {"normal": (MENU, .96, LIGHT, .09)}),
     "menubar": (1, {"normal": (BACK, 1, LIGHT, 0)}),
     "common": (6, {"normal": (LIGHT, 0, LIGHT, .09)}),
     "group": (8, {"normal": (LIGHT, .05, LIGHT, 0)}),
@@ -160,7 +161,7 @@ GENERAL = {
     "transparent_dolphin_view": "true", "no_selection_tint": "true",
     "window.color": BACK, "inactive.window.color": BACK, "base.color": "#17181559", "inactive.base.color": "#17181559",
     "alt.base.color": "#22231f59", "inactive.alt.base.color": "#22231f59", "button.color": "#2f302b", "highlight.color": CHOSEN,
-    "inactive.highlight.color": "#565f38", "highlight.text.color": TEXT, "inactive.highlight.text.color": TEXT, "tooltip.base.color": PANEL,
+    "inactive.highlight.color": "#565f38", "highlight.text.color": TEXT, "inactive.highlight.text.color": TEXT, "tooltip.base.color": MENU,
     "text.color": TEXT, "inactive.text.color": TEXT, "link.color": OLIVE_TEXT, "link.visited.color": "#b59a78",
 }
 SECTIONS = {  # frame: the size of the corners, the same as the radius above
@@ -172,8 +173,8 @@ SECTIONS = {  # frame: the size of the corners, the same as the radius above
     "TabFrame": {"frame": 6}, "HeaderSection": {"frame": "false", "interior.element": "header", "text.toggle.color": TEXT},
     "Toolbar": {"frame.top": 0, "frame.bottom": 1, "frame.left": 0, "frame.right": 0}, "GenericFrame": {"frame": 3},
     "ItemView": {"frame": 5, "text.press.color": TEXT, "text.toggle.color": TEXT, "text.toggle.inactive.color": TEXT, "text.margin.left": 1, "text.margin.right": 1},
-    "ScrollbarSlider": {"frame": 4}, "MenuItem": {"frame": 5, "text.focus.color": TEXT, "text.margin.top": 1, "text.margin.bottom": 1},
-    "Menu": {"frame": 7}, "GroupBox": {"frame": 7}, "ToolTip": {"frame": 7}, "Slider": {"frame": 3, "focusFrame": "false"}, "Progressbar": {"frame": 3}, "ProgressbarContents": {"frame": 3},
+    "ScrollbarSlider": {"frame": 4}, "MenuItem": {"frame": 8, "text.focus.color": INK, "text.margin.top": 0, "text.margin.bottom": 0, "text.margin.left": 2, "text.margin.right": 2},
+    "Menu": {"frame": 10}, "GroupBox": {"frame": 7}, "ToolTip": {"frame": 8}, "Slider": {"frame": 3, "focusFrame": "false"}, "Progressbar": {"frame": 3}, "ProgressbarContents": {"frame": 3},
     "MenuBar": {"frame": 0}, "IndicatorSpinBox": {"frame": 5},
 }
 

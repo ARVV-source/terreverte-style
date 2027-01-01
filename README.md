@@ -1,6 +1,6 @@
 <h1 align="center">Terreverte Style</h1>
 
-<p align="center">Dark glass for KDE Plasma 6: blur, rounded corners and an edge that catches the light.</p>
+<p align="center">Nearly black surfaces with soft corners for KDE Plasma 6.</p>
 
 <p align="center">
   <img alt="KDE Plasma 6" src="https://img.shields.io/badge/KDE_Plasma-6-8f9f5c?style=flat-square&logo=kde&logoColor=white">
@@ -8,19 +8,15 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/compare.png" width="800" alt="The same menu and windows with Breeze and with Terreverte Style">
+  <img src="screenshots/desktop.jpg" width="800" alt="A whole desktop with the style: bar, dock, widgets and a menu">
 </p>
 
 It changes two things:
 
-- **Plasma:** the bar, the dock, menus, tooltips and the widget background. It uses the system colors.
-- **App windows** (Dolphin, Okular and other Qt Widgets apps), if you have [Kvantum](https://github.com/tsujan/Kvantum): blurred glass with flat controls. These colors are fixed: graphite and olive. The title bar and the toolbar stay solid, so the text is easy to read.
+- **Plasma:** the bar, the dock, menus, tooltips and the widget background. It uses the system colors, a little darker.
+- **App windows** (Dolphin, Okular and other Qt Widgets apps), if you have [Kvantum](https://github.com/tsujan/Kvantum): blurred glass with flat controls, and nearly solid menus with the chosen row in olive. These colors are fixed: graphite and olive. The title bar and the toolbar stay solid, so the text is easy to read.
 
 System Settings and other Kirigami apps get the controls, on a solid background. Firefox, VS Code and other apps that draw their own window do not change.
-
-<p align="center">
-  <img src="screenshots/desktop.jpg" width="800" alt="A whole desktop with the style: bar, dock, widgets, a file manager and a terminal">
-</p>
 
 ## Usage
 
@@ -34,7 +30,7 @@ The style has no text of its own, so there is nothing to translate.
 
 ## Settings
 
-Roundness, transparency, margins, shadow and the light of the edge are numbers at the top of `generate.py`; `SEE_THROUGH` and the colors of the windows, at the top of `windows.py`. Change them and run `./install.sh`.
+Roundness, transparency, margins, shadow, how dark it is and the line of the edge are numbers at the top of `generate.py`; `SEE_THROUGH` and the colors of the windows, at the top of `windows.py`. Change them and run `./install.sh`.
 
 If an app looks wrong with glass, add its name to `SOLID` in `windows.py`.
 
@@ -53,7 +49,7 @@ Small pieces for a calm KDE desktop. Each one works on its own.
 | [Launcher](https://github.com/ARVV-source/terreverte-launcher) | full-screen app menu |
 | [Clock](https://github.com/ARVV-source/terreverte-widget-clock) | big clock and date |
 | [Music](https://github.com/ARVV-source/terreverte-widget-music) | what is playing |
-| [Resources](https://github.com/ARVV-source/terreverte-widget-resources) | CPU, RAM, GPU and disk in rings |
+| [Resources](https://github.com/ARVV-source/terreverte-widget-resources) | CPU, RAM, GPU and disk |
 | [Battery](https://github.com/ARVV-source/terreverte-widget-battery) | charge, time and health |
 | [Notes](https://github.com/ARVV-source/terreverte-widget-notes) | quick notes |
 | [Comics](https://github.com/ARVV-source/terreverte-widget-comics) | a random comic panel |

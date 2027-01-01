@@ -8,15 +8,17 @@ from pathlib import Path
 
 #                              radius  opacity  margin  shadow
 BACKGROUNDS = {
-    "widgets/panel-background": (14,    0.52,     4,      12),  # bar and dock
-    "dialogs/background":       (16,    0.66,     6,      16),  # menus and popups
-    "widgets/tooltip":          (9,     0.78,     5,       8),  # tooltips
-    "widgets/background":       (16,    0.66,    12,       0),  # desktop widgets: no blur behind them
+    "widgets/panel-background": (15,    0.90,     4,       0),  # bar and dock
+    "dialogs/background":       (24,    0.95,    10,      18),  # menus and popups
+    "widgets/tooltip":          (12,    0.95,     7,       8),  # tooltips
+    "widgets/background":       (24,    0.95,    18,       0),  # desktop widgets: no blur behind them
 }
+DOCK_RADIUS = 24     # the dock is taller than the bar, so its corners can be rounder
 PANEL_SIDES = 6      # extra left and right margin in bar and dock, for the curve
-# The edge of the glass: the light comes from the top left, and a little leaves through the bottom right
-EDGE = {"top": 0.34, "left": 0.20, "bottom": 0.13, "right": 0.10}
-SHEEN = 0.055        # light that the top edge spills inside
+DARKEN = 0.22        # black over the system color, to get closer to black
+# A hairline, so a dark menu does not melt into a dark window
+EDGE = {"top": 0.07, "left": 0.07, "bottom": 0.07, "right": 0.07}
+SHEEN = 0            # light that the top edge spills inside
 SHADOW_STRENGTH = 0.35
 
 OUTPUT = Path(__file__).parent / "style"
@@ -35,7 +37,8 @@ def piece(id_, x, y, side_w, side_h, inner, rotation=0):
 
 
 def fill(d, op):
-    return f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{op}" d="{d}"/>'
+    return (f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{op}" d="{d}"/>'
+            f'<path fill="#000" fill-opacity="{DARKEN}" d="{d}"/>')
 
 
 def light(d, op):
@@ -125,11 +128,13 @@ def hints(m, x0, y0, prefix="", extra=0):
         for i, l in enumerate(("top", "bottom", "left", "right")))
 
 
-def svg(r, op, margin, s, extra=0):
+def svg(r, op, margin, s, extra=0, dock=0):
     parts = [STYLESHEET, frame(r, op, 0, 0), frame(r, 1, 60, 0, "mask-", outline=False), hints(margin, 0, 50, extra=extra)]
     if s:
         parts.append(shadow(r, s, 120, 0))
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">\n'
+    if dock:  # Plasma looks for "south-" in a panel at the bottom
+        parts += [frame(dock, op, 240, 0, "south-"), frame(dock, 1, 320, 0, "mask-south-", outline=False), hints(margin, 240, 80, "south-", extra)]
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120" viewBox="0 0 400 120">\n'
             + "\n".join(parts) + "\n</svg>\n")
 
 
@@ -138,15 +143,15 @@ for name, (r, op, margin, s) in BACKGROUNDS.items():
     for folder, o in (("", op), ("translucent/", op), ("solid/", 1)):
         f = OUTPUT / f"{folder}{name}.svg"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(svg(r, o, margin, s, PANEL_SIDES if "panel" in name else 0))
+        f.write_text(svg(r, o, margin, s, PANEL_SIDES if "panel" in name else 0, DOCK_RADIUS if "panel" in name else 0))
 
 (OUTPUT / "metadata.json").write_text(json.dumps({
     "KPackageStructure": "Plasma/Theme",
     "KPlugin": {
         "Id": "terreverte-style", "Name": "Terreverte Style", "License": "GPL-3.0-or-later", "Version": "0.1.0",
-        "Description": "Rounded corners and transparency with the system colors",
+        "Description": "Nearly black surfaces with soft corners, over the system colors",
         "Name[es]": "Terreverte Estilo",
-        "Description[es]": "Esquinas redondas y transparencia con los colores del sistema",
+        "Description[es]": "Superficies casi negras de esquinas suaves, sobre los colores del sistema",
         "Category": "", "EnabledByDefault": True,
     },
     "X-Plasma-API": "5.0",
