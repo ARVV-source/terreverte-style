@@ -13,7 +13,7 @@
 
 It changes two things:
 
-- **Plasma:** the bar, the dock, menus, tooltips and the widget background. It uses the system colors, a little darker.
+- **Plasma:** the bar, the dock, menus, tooltips and the widget background. It uses the system colors, a little darker. A panel at the bottom, like a dock, is clear glass with a bright edge.
 - **App windows** (Dolphin, Okular and other Qt Widgets apps), if you have [Kvantum](https://github.com/tsujan/Kvantum): blurred glass with flat controls, and nearly solid menus with the chosen row in olive. These colors are fixed: graphite and olive. The title bar and the toolbar stay solid, so the text is easy to read.
 
 System Settings and other Kirigami apps get the controls, on a solid background. Firefox, VS Code and other apps that draw their own window do not change.

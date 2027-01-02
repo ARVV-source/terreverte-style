@@ -13,11 +13,12 @@ BACKGROUNDS = {
     "widgets/tooltip":          (12,    0.95,     7,       8),  # tooltips
     "widgets/background":       (24,    0.95,    18,       0),  # desktop widgets: no blur behind them
 }
-DOCK_RADIUS = 24     # the dock is taller than the bar, so its corners can be rounder
 PANEL_SIDES = 6      # extra left and right margin in bar and dock, for the curve
 DARKEN = 0.22        # black over the system color, to get closer to black
 # A hairline, so a dark menu does not melt into a dark window
 EDGE = {"top": 0.07, "left": 0.07, "bottom": 0.07, "right": 0.07}
+# The dock is clear glass: the blur shows through and a brighter line marks the edge
+DOCK = {"radius": 24, "opacity": 0.38, "darken": 0.10, "edge": {"top": 0.26, "left": 0.16, "bottom": 0.12, "right": 0.16}}
 SHEEN = 0            # light that the top edge spills inside
 SHADOW_STRENGTH = 0.35
 
@@ -36,9 +37,9 @@ def piece(id_, x, y, side_w, side_h, inner, rotation=0):
     return f'<g id="{id_}"><g transform="translate({x} {y}){r}">{inner}</g></g>'
 
 
-def fill(d, op):
+def fill(d, op, darken=DARKEN):
     return (f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{op}" d="{d}"/>'
-            f'<path fill="#000" fill-opacity="{DARKEN}" d="{d}"/>')
+            f'<path fill="#000" fill-opacity="{darken}" d="{d}"/>')
 
 
 def light(d, op):
@@ -62,17 +63,17 @@ def sheen(d, id_, r):
             f'<path fill="url(#{id_})" d="{d}"/>')
 
 
-def frame(r, op, x0, y0, prefix="", outline=True):
+def frame(r, op, x0, y0, prefix="", outline=True, edge=EDGE, darken=DARKEN):
     """The 9 pieces of a rounded rectangle."""
     c = 10  # size of the stretched part
     curve, long = f"M0 {r}A{r} {r} 0 0 1 {r} 0V{r}Z", f"M0 0H{c}V{r}H0Z"
-    base, side = fill(curve, op), fill(long, op)
-    upright = fill(f"M0 0H{r}V{c}H0Z", op)
+    base, side = fill(curve, op, darken), fill(long, op, darken)
+    upright = fill(f"M0 0H{r}V{c}H0Z", op, darken)
     # Each corner is drawn as the top left one and then turned, so its two ends change place
-    corners = {n: base + (arc(r, EDGE[i], EDGE[j]) if outline else "") for n, i, j in (
+    corners = {n: base + (arc(r, edge[i], edge[j]) if outline else "") for n, i, j in (
         ("topleft", "left", "top"), ("topright", "top", "right"), ("bottomright", "right", "bottom"), ("bottomleft", "bottom", "left"))}
-    sides = {n: (upright if n in ("left", "right") else side) + (light(f"M0 0H1V{c}H0Z" if n in ("left", "right") else f"M0 0H{c}V1H0Z", EDGE[n]) if outline else "")
-             for n in EDGE}
+    sides = {n: (upright if n in ("left", "right") else side) + (light(f"M0 0H1V{c}H0Z" if n in ("left", "right") else f"M0 0H{c}V1H0Z", edge[n]) if outline else "")
+             for n in edge}
     if outline and SHEEN:
         # In the top right corner the drawing is turned, so the light has to go along the other axis
         corners["topleft"] += sheen(curve, prefix + "sheen-corner", r)
@@ -89,7 +90,7 @@ def frame(r, op, x0, y0, prefix="", outline=True):
         piece(prefix + "bottom", xs[1], ys[2], c, r, sides["bottom"], 180),
         piece(prefix + "left", xs[0], ys[1], r, c, sides["left"]),
         piece(prefix + "right", xs[2], ys[1], r, c, sides["right"], 180),
-        piece(prefix + "center", xs[1], ys[1], c, c, fill(f"M0 0H{c}V{c}H0Z", op)),
+        piece(prefix + "center", xs[1], ys[1], c, c, fill(f"M0 0H{c}V{c}H0Z", op, darken)),
     ])
 
 
@@ -128,12 +129,12 @@ def hints(m, x0, y0, prefix="", extra=0):
         for i, l in enumerate(("top", "bottom", "left", "right")))
 
 
-def svg(r, op, margin, s, extra=0, dock=0):
+def svg(r, op, margin, s, extra=0, dock=None):
     parts = [STYLESHEET, frame(r, op, 0, 0), frame(r, 1, 60, 0, "mask-", outline=False), hints(margin, 0, 50, extra=extra)]
     if s:
         parts.append(shadow(r, s, 120, 0))
     if dock:  # Plasma looks for "south-" in a panel at the bottom
-        parts += [frame(dock, op, 240, 0, "south-"), frame(dock, 1, 320, 0, "mask-south-", outline=False), hints(margin, 240, 80, "south-", extra)]
+        parts += [frame(dock["radius"], dock["opacity"], 240, 0, "south-", edge=dock["edge"], darken=dock["darken"]), frame(dock["radius"], 1, 320, 0, "mask-south-", outline=False), hints(margin, 240, 80, "south-", extra)]
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120" viewBox="0 0 400 120">\n'
             + "\n".join(parts) + "\n</svg>\n")
 
@@ -143,7 +144,8 @@ for name, (r, op, margin, s) in BACKGROUNDS.items():
     for folder, o in (("", op), ("translucent/", op), ("solid/", 1)):
         f = OUTPUT / f"{folder}{name}.svg"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(svg(r, o, margin, s, PANEL_SIDES if "panel" in name else 0, DOCK_RADIUS if "panel" in name else 0))
+        dock = {**DOCK, "opacity": 1 if folder == "solid/" else DOCK["opacity"]} if "panel" in name else None
+        f.write_text(svg(r, o, margin, s, PANEL_SIDES if dock else 0, dock))
 
 (OUTPUT / "metadata.json").write_text(json.dumps({
     "KPackageStructure": "Plasma/Theme",
